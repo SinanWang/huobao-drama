@@ -3,6 +3,7 @@ import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { STORAGE_ROOT } from '../utils/paths.js'
 import { ffmpeg, checkFfmpegSuite } from '../utils/ffmpeg.js'
+import { ensureLocalStaticFile } from './r2-sync.js'
 
 const MAX_BYTES = 15 * 1024 * 1024
 const INLINE_PROVIDERS = new Set(['volcengine', 'minimax'])
@@ -32,6 +33,7 @@ export async function prepareReferenceAudio(refs: string[] | undefined, provider
     const file = localAudioPath(url)
     if (!file) { prepared.push(url); continue }
     if (!INLINE_PROVIDERS.has(provider)) publicAudioUrl(url)
+    await ensureLocalStaticFile(url)
     let size: number
     try { size = (await fs.stat(file)).size } catch { throw new Error('角色音色文件不存在，请重新上传音色') }
     const ext = path.extname(file).toLowerCase()
@@ -87,6 +89,7 @@ export async function resolveReferenceAudioUrls(refs: string[] | undefined, prov
     const file = localAudioPath(url)
     if (!file) return url
     if (!INLINE_PROVIDERS.has(provider)) return publicAudioUrl(url)
+    await ensureLocalStaticFile(url)
     const bytes = await fs.readFile(file)
     if (bytes.length > MAX_BYTES) throw new Error('参考音色不能超过 15MB')
     const format = path.extname(file).toLowerCase() === '.mp3' ? 'mp3' : 'wav'

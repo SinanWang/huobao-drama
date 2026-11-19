@@ -58,3 +58,6 @@ desktop/build/
 desktop/dist/
 desktop/release/
 desktop/resources/
+
+# Cloudflare Wrangler
+.wrangler/

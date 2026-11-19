@@ -6,6 +6,7 @@ import path from 'path'
 import sharp from 'sharp'
 import { v4 as uuid } from 'uuid'
 import { STORAGE_ROOT } from './paths.js'
+import { ensureLocalStaticFile } from '../services/r2-sync.js'
 
 /**
  * 下载远程文件到本地存储
@@ -121,6 +122,7 @@ export async function readImageAsCompressedDataUrl(
     quality?: number
   } = {},
 ): Promise<string> {
+  await ensureLocalStaticFile(relativePath)
   return compressImageAsDataUrl(getAbsolutePath(relativePath), options)
 }
 

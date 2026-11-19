@@ -11,6 +11,7 @@ import { logTaskError, logTaskStart, logTaskSuccess } from '../utils/task-logger
 import { extractVideoPoster } from '../utils/video-poster.js'
 import { ffmpeg, checkFfmpegSuite } from '../utils/ffmpeg.js'
 import { DATA_ROOT, STORAGE_ROOT } from '../utils/paths.js'
+import { ensureLocalStaticFile } from './r2-sync.js'
 
 function toAbsPath(relativePath: string): string {
   if (path.isAbsolute(relativePath)) return relativePath
@@ -49,6 +50,7 @@ export async function mergeEpisodeVideos(episodeId: number, dramaId: number, sto
 
   // 校验视频文件真实存在:DB 里的 video_url 可能指向已被清理的文件,
   // 直接拼会得到 ffmpeg 的 "No such file or directory" 晦涩报错
+  await Promise.all(clips.map(c => ensureLocalStaticFile(c.url)))
   const missing = clips.filter(c => !fs.existsSync(toAbsPath(c.url)))
   if (missing.length > 0) {
     const nums = missing.map(c => `S${c.sb.storyboardNumber}`).join('、')

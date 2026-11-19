@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+jobs:
+  typecheck-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck:worker
+
+  typecheck-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install backend dependencies and typecheck
+        working-directory: backend
+        run: |
+          node -e "const fs=require('fs');const l=JSON.parse(fs.readFileSync('package-lock.json'));for(const p of Object.values(l.packages||{}))delete p.resolved;fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2))"
+          npm ci --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm run typecheck
+
+  docker-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build container image
+        run: docker build --build-arg HUOBAO_VERSION=ci -t huobao-ci .
+      - name: Start container and verify endpoints and graceful SIGTERM shutdown
+        run: |
+          set -euo pipefail
+          docker run -d --name huobao-test -p 5679:5679 huobao-ci
+          trap 'docker rm -f huobao-test >/dev/null 2>&1 || true' EXIT
+
+          ready=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5679/api/v1/health | grep -q '"status":"ok"'; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker logs huobao-test || true
+            exit 1
+          fi
+
+          curl -fsS http://127.0.0.1:5679/api/v1/health
+          echo
+          status_code=$(curl -s -o /tmp/index.html -w '%{http_code}' http://127.0.0.1:5679/)
+          echo "GET / status=$status_code"
+          test "$status_code" = "200"
+          grep -qi '<html' /tmp/index.html
+
+          docker stop -t 15 huobao-test
+          exit_code=$(docker inspect huobao-test --format='{{.State.ExitCode}}')
+          echo "Container exit code after SIGTERM: $exit_code"
+          test "$exit_code" = "0"

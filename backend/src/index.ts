@@ -25,6 +25,8 @@ import storage from './routes/storage.js'
 import serverUpdate from './routes/serverUpdate.js'
 import { requestLogger, errorHandler } from './middleware/logger.js'
 import { resumeInterruptedTasks } from './services/generation.js'
+import { startR2Sync, stopAndFlushR2Sync } from './services/r2-sync.js'
+import { sqlite } from './db/index.js'
 import { DATA_ROOT } from './utils/paths.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -84,8 +86,41 @@ app.use('*', serveStatic({ root: distPath }))
 app.get('*', serveStatic({ root: distPath, path: 'index.html' }))
 
 const port = Number(process.env.PORT || 5679)
-console.log(`🚀 Huobao Drama TS server on http://localhost:${port}`)
+const hostname = process.env.HOST || '0.0.0.0'
+console.log(`🚀 Huobao Drama TS server on http://${hostname}:${port}`)
 
 await resumeInterruptedTasks()
+startR2Sync()
 
-serve({ fetch: app.fetch, port })
+const server = serve({ fetch: app.fetch, port, hostname })
+
+let shuttingDown = false
+async function gracefulShutdown(signal: string) {
+  if (shuttingDown) return
+  shuttingDown = true
+  console.log(`[server] Received ${signal}, shutting down gracefully...`)
+  await new Promise<void>((resolve) => {
+    const forceTimer = setTimeout(() => {
+      ;(server as { closeAllConnections?: () => void }).closeAllConnections?.()
+      resolve()
+    }, 3000)
+    forceTimer.unref?.()
+    server.close(() => {
+      clearTimeout(forceTimer)
+      resolve()
+    })
+    ;(server as { closeIdleConnections?: () => void }).closeIdleConnections?.()
+  })
+  try {
+    await stopAndFlushR2Sync()
+  } catch (err) {
+    console.error('[server] R2 flush during shutdown failed:', err)
+  }
+  try {
+    sqlite.close()
+  } catch {}
+  process.exit(0)
+}
+
+process.on('SIGTERM', () => { void gracefulShutdown('SIGTERM') })
+process.on('SIGINT', () => { void gracefulShutdown('SIGINT') })

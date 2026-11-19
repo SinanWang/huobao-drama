@@ -37,7 +37,7 @@ ENV NODE_ENV=production \
 
 # ffprobe-static 不包含 Linux ARM64 二进制；两个架构统一使用系统媒体工具。
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ffmpeg \
+  && apt-get install -y --no-install-recommends ffmpeg tini \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -49,7 +49,8 @@ COPY --from=backend-build /build/backend/tsconfig.json ./backend/tsconfig.json
 COPY backend/workspace ./workspace-template
 COPY --from=frontend-build /build/frontend/.output/public ./frontend-dist
 COPY docker/entrypoint.sh ./entrypoint.sh
-RUN chmod +x ./entrypoint.sh && mkdir -p /app/data
+COPY docker/r2-bootstrap.mjs ./r2-bootstrap.mjs
+RUN chmod +x ./entrypoint.sh ./r2-bootstrap.mjs && mkdir -p /app/data
 
 # 数据卷：SQLite + 生成的静态文件 + 可编辑 workspace
 VOLUME ["/app/data"]
@@ -58,4 +59,4 @@ EXPOSE 5679
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
   CMD node -e "fetch('http://localhost:'+(process.env.PORT||5679)+'/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-ENTRYPOINT ["./entrypoint.sh"]
+ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/app/entrypoint.sh"]

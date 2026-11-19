@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import { getAbsolutePath } from '../utils/storage.js'
 import { downloadVideo, safeTaskError } from './video-download.js'
 import { prepareReferenceAudio, resolveReferenceAudioUrls } from './reference-audio.js'
+import { ensureLocalStaticFile } from './r2-sync.js'
 import { getActiveConfig, getConfigById } from './ai.js'
 import { now } from '../utils/response.js'
 import { downloadFile, fetchImageAsCompressedDataUrl, generateImageThumb, readImageAsCompressedDataUrl, readImageAsDataUrl, saveBase64Image } from '../utils/storage.js'
@@ -513,6 +514,7 @@ async function handleVideoComplete(record: SysTaskRecord, videoUrl: string, dura
     stage: 'downloading', status: 'processing', errorCode: null, errorMsg: null, updatedAt: now() })
     .where(eq(schema.sysTask.id, record.id))
   try {
+    if (record.localPath) await ensureLocalStaticFile(record.localPath)
     const localPath = record.localPath && fs.existsSync(getAbsolutePath(record.localPath))
       ? record.localPath : await downloadVideo(videoUrl, record.id)
     await db.update(schema.sysTask).set({ localPath, stage: 'saving', updatedAt: now() }).where(eq(schema.sysTask.id, record.id))
@@ -649,6 +651,7 @@ async function normalizeVideoReferenceUrl(value: string | null | undefined): Pro
     const localPath = raw.startsWith('/static/') ? raw.slice(1) : raw
     try {
       // 视频参考图直接编码原文件，保留原始尺寸、格式、透明通道和画质。
+      await ensureLocalStaticFile(localPath)
       return readImageAsDataUrl(localPath)
     } catch (err) {
       logTaskWarn('VideoTask', 'reference-read-failed', { path: localPath, error: (err as Error).message })

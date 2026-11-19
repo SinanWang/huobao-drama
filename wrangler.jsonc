@@ -1,0 +1,50 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "huobao-drama",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "routes": [
+    {
+      "pattern": "video.sinan.win",
+      "custom_domain": true
+    }
+  ],
+  "containers": [
+    {
+      "class_name": "HuobaoContainer",
+      "image": "./Dockerfile",
+      "instance_type": "standard-2",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "HUOBAO_CONTAINER",
+        "class_name": "HuobaoContainer"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["HuobaoContainer"]
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "HUOBAO_R2",
+      "bucket_name": "huobao-drama-data"
+    }
+  ],
+  "vars": {
+    "PUBLIC_BASE_URL": "https://video.sinan.win",
+    "R2_BRIDGE_URL": "https://video.sinan.win"
+  }
+}

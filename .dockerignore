@@ -21,3 +21,10 @@ data
 # 桌面发布与密钥配置不参与服务端镜像构建
 desktop
 **/.env*
+
+# Cloudflare Worker 与 CI 配置不进应用镜像
+worker
+.wrangler
+wrangler.jsonc
+package-lock.json
+.github

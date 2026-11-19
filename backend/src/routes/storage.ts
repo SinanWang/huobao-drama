@@ -10,6 +10,7 @@ import { DATA_ROOT, STORAGE_ROOT } from '../utils/paths.js'
 import { dbPath } from '../db/index.js'
 import { dirUsage, volumeFreeBytes } from '../utils/dirsize.js'
 import { success } from '../utils/response.js'
+import { syncNow } from '../services/r2-sync.js'
 
 const app = new Hono()
 
@@ -64,5 +65,7 @@ app.get('/', async (c) => {
     freeBytes: await volumeFreeBytes(DATA_ROOT),
   })
 })
+
+app.post('/sync', async (c) => success(c, await syncNow()))
 
 export default app
