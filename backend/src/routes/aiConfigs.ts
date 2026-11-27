@@ -7,6 +7,7 @@ import { joinProviderUrl } from '../services/adapters/url.js'
 import { isOfficialProvider, parseConfigTemperature } from '../services/ai.js'
 import { triggerImmediateSync } from '../services/r2-sync.js'
 import { redactUrl, logTaskError, logTaskProgress, logTaskSuccess } from '../utils/task-logger.js'
+import { assertSafeOutboundUrl, maskApiKey } from '../utils/security.js'
 
 const app = new Hono()
 
@@ -18,10 +19,14 @@ function normalizeTemperature(v: any): number | null {
   return n
 }
 
-/** 把 settings JSON 中的 temperature 透出为顶层字段，便于前端直接读写 */
+/** 把 settings JSON 中的 temperature 透出为顶层字段，同时脱敏 api_key */
 function withParsedFields(r: any) {
+  const { has_api_key, api_key_masked } = maskApiKey(r.apiKey)
   return {
     ...toSnakeCase(r),
+    api_key: '',
+    has_api_key,
+    api_key_masked,
     model: r.model ? JSON.parse(r.model) : [],
     temperature: parseConfigTemperature(r.settings),
   }
@@ -172,6 +177,22 @@ app.post('/', async (c) => {
 // POST /ai-configs/test
 app.post('/test', async (c) => {
   const body = await c.req.json()
+  let effectiveKey = typeof body.api_key === 'string' ? body.api_key.trim() : ''
+  let modelInput = body.model
+
+  if (body.config_id !== undefined && body.config_id !== null && body.config_id !== '') {
+    const configId = Number(body.config_id)
+    if (Number.isInteger(configId) && configId > 0) {
+      const [saved] = await db.select().from(schema.aiServiceConfigs).where(eq(schema.aiServiceConfigs.id, configId))
+      if (!saved) return notFound(c)
+      if (!effectiveKey) effectiveKey = (saved.apiKey || '').trim()
+      if (!body.service_type) body.service_type = saved.serviceType
+      if (!body.provider) body.provider = saved.provider
+      if (!body.base_url) body.base_url = saved.baseUrl
+      if (modelInput === undefined) modelInput = saved.model ? JSON.parse(saved.model) : []
+    }
+  }
+
   if (!body.service_type || !body.provider || !body.base_url) {
     return badRequest(c, '需要 service_type、provider 与 base_url')
   }
@@ -179,8 +200,13 @@ app.post('/test', async (c) => {
     return badRequest(c, '不支持的 service_type/provider')
   }
 
-  const model = Array.isArray(body.model) ? body.model[0] : body.model
-  const probe = buildProbe(body.service_type, body.provider, body.base_url, model, body.api_key)
+  const model = Array.isArray(modelInput) ? modelInput[0] : modelInput
+  const probe = buildProbe(body.service_type, body.provider, body.base_url, model, effectiveKey)
+  try {
+    await assertSafeOutboundUrl(probe.url)
+  } catch (err: any) {
+    return badRequest(c, err?.message || '目标 Base URL 不安全')
+  }
   const probeUrl = redactUrl(probe.url)
 
   logTaskProgress('AIConfig', 'probe-start', {
@@ -195,8 +221,9 @@ app.post('/test', async (c) => {
       method: probe.method,
       headers: probe.headers,
       body: probe.body ? JSON.stringify(probe.body) : undefined,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(10_000),
     })
-    const text = await resp.text()
     const reachable = [200, 204, 400, 401, 403].includes(resp.status)
     const payload = {
       ok: resp.ok,
@@ -208,7 +235,7 @@ app.post('/test', async (c) => {
       message: reachable
         ? (resp.ok ? '端点可访问，认证与路径基本正常' : '端点已响应，请根据状态码判断认证或路径是否正确')
         : '端点未按预期响应，请检查 Base URL 和代理前缀',
-      response_preview: text.slice(0, 240),
+      response_preview: '',
     }
     if (reachable) {
       logTaskSuccess('AIConfig', 'probe-done', {
@@ -268,7 +295,11 @@ app.put('/:id', async (c) => {
   if ('provider' in body) updates.provider = body.provider
   if ('name' in body) updates.name = body.name
   if ('base_url' in body) updates.baseUrl = body.base_url
-  if ('api_key' in body) updates.apiKey = body.api_key
+  if (body.clear_api_key === true) {
+    updates.apiKey = ''
+  } else if (typeof body.api_key === 'string' && body.api_key.trim()) {
+    updates.apiKey = body.api_key.trim()
+  }
   if ('model' in body) updates.model = JSON.stringify(body.model)
   if ('priority' in body) updates.priority = body.priority
   if ('is_active' in body) updates.isActive = body.is_active

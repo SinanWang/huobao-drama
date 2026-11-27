@@ -3,24 +3,39 @@ import { bodyLimit } from 'hono/body-limit'
 import { success, badRequest } from '../utils/response.js'
 import { saveUploadedFile, generateImageThumb } from '../utils/storage.js'
 import { AUDIO_MAX_BYTES, AudioUploadError, saveAudioUpload } from '../utils/audio-upload.js'
+import { validateImageUpload } from '../utils/security.js'
+
+const IMAGE_MAX_BYTES = 20 * 1024 * 1024
 
 const app = new Hono()
 
 // POST /upload/image
-app.post('/image', async (c) => {
-  const body = await c.req.parseBody()
-  const file = body['file']
+app.post(
+  '/image',
+  bodyLimit({
+    maxSize: IMAGE_MAX_BYTES + 64 * 1024,
+    onError: (c) => badRequest(c, '图片大小不能超过 20MB'),
+  }),
+  async (c) => {
+    const body = await c.req.parseBody()
+    const file = body['file']
 
-  if (!file || !(file instanceof File)) {
-    return badRequest(c, '文件必填')
-  }
+    if (!file || !(file instanceof File)) {
+      return badRequest(c, '文件必填')
+    }
 
-  const buffer = await file.arrayBuffer()
-  const path = await saveUploadedFile(buffer, 'uploads', file.name)
-  // 同步生成列表页缩略图，上传图与生图走同一套展示链路（失败不影响上传结果）
-  await generateImageThumb(path)
-  return success(c, { url: `/${path}`, path })
-})
+    const buffer = await file.arrayBuffer()
+    const validation = validateImageUpload(file.name, file.type, new Uint8Array(buffer))
+    if (!validation.ok) {
+      return badRequest(c, validation.message)
+    }
+
+    const path = await saveUploadedFile(buffer, 'uploads', `upload${validation.ext}`)
+    // 同步生成列表页缩略图，上传图与生图走同一套展示链路（失败不影响上传结果）
+    await generateImageThumb(path)
+    return success(c, { url: `/${path}`, path })
+  },
+)
 
 const VIDEO_EXT = new Set(['.mp4', '.mov', '.webm', '.m4v'])
 const VIDEO_MIME = new Set(['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'])

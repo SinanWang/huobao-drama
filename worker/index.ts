@@ -8,6 +8,7 @@ export interface Env {
   AUTH_PASSWORD?: string
   SESSION_SECRET?: string
   INTERNAL_SYNC_TOKEN?: string
+  HUOBAO_API_TOKEN?: string
 }
 
 export class HuobaoContainer extends Container<Env> {
@@ -16,10 +17,12 @@ export class HuobaoContainer extends Container<Env> {
   enableInternet = true
   envVars = {
     NODE_ENV: 'production',
+    HOST: '0.0.0.0',
     PORT: '5679',
     PUBLIC_BASE_URL: this.env.PUBLIC_BASE_URL || 'https://video.sinan.win',
     R2_BRIDGE_URL: this.env.R2_BRIDGE_URL || 'https://video.sinan.win',
     INTERNAL_SYNC_TOKEN: this.env.INTERNAL_SYNC_TOKEN || '',
+    HUOBAO_API_TOKEN: this.env.HUOBAO_API_TOKEN || this.env.INTERNAL_SYNC_TOKEN || '',
   }
 
   override onStart(): void {
@@ -696,7 +699,15 @@ export async function handleWorkerRequest(
   }
 
   // 6. 转发给全局唯一单例容器，并剥离 public 缓存头防止边缘缓存泄露私密内容
-  return sanitizeForwardedResponse(await forwardToContainer(request))
+  const containerToken = (env.HUOBAO_API_TOKEN || env.INTERNAL_SYNC_TOKEN || '').trim()
+  let containerRequest = request
+  if (containerToken) {
+    const forwardHeaders = new Headers(request.headers)
+    forwardHeaders.set('X-Huobao-Token', containerToken)
+    forwardHeaders.delete('Authorization')
+    containerRequest = new Request(request, { headers: forwardHeaders })
+  }
+  return sanitizeForwardedResponse(await forwardToContainer(containerRequest))
 }
 
 export default {

@@ -27,6 +27,8 @@ FROM node:22-bookworm-slim
 ARG HUOBAO_VERSION=dev
 ENV NODE_ENV=production \
     HUOBAO_VERSION=${HUOBAO_VERSION} \
+    HOST=0.0.0.0 \
+    HUOBAO_ALLOW_LOCALHOST_HOST_ONLY=true \
     PORT=5679 \
     FFMPEG_BIN=/usr/bin/ffmpeg \
     FFPROBE_BIN=/usr/bin/ffprobe \

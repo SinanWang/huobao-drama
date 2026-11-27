@@ -111,9 +111,13 @@ export async function checkServerUpdate(): Promise<ServerUpdateState> {
  */
 export async function triggerWatchtowerUpdate(): Promise<void> {
   if (!WATCHTOWER_URL) throw new Error('未配置 Watchtower（HUOBAO_WATCHTOWER_URL），无法应用内更新')
+  const trimmedToken = WATCHTOWER_TOKEN.trim()
+  if (!trimmedToken || trimmedToken === 'please-change-me') {
+    throw new Error('Watchtower token 未配置或仍为默认值，拒绝触发容器更新')
+  }
   const res = await fetch(`${WATCHTOWER_URL}/v1/update`, {
     method: 'POST',
-    headers: WATCHTOWER_TOKEN ? { Authorization: `Bearer ${WATCHTOWER_TOKEN}` } : {},
+    headers: { Authorization: `Bearer ${trimmedToken}` },
     signal: AbortSignal.timeout(15_000),
   })
   if (!res.ok) throw new Error(`Watchtower 触发失败（HTTP ${res.status}）`)
