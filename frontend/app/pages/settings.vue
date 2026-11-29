@@ -444,16 +444,23 @@
               <!-- Skill 列表 -->
               <div class="skill-list" v-else>
                 <div v-for="s in currentSkills" :key="s.id" class="card skill-card">
-                  <div class="skill-card-head" @click="toggleSkillEdit(s.id)">
-                    <FileText :size="14" style="color:var(--accent);flex-shrink:0" />
-                    <div style="flex:1;min-width:0">
-                      <div style="font-weight:600;font-size:13px">{{ s.name }}</div>
-                      <div class="dim" style="font-size:11px">{{ s.description }}</div>
-                    </div>
-                    <button class="btn btn-danger btn-icon btn-sm" style="margin-right:4px" @click.stop="skillToDelete = s.id">
+                  <div class="skill-card-head">
+                    <button
+                      type="button"
+                      class="skill-card-trigger"
+                      :aria-expanded="editingSkill === s.id"
+                      @click="toggleSkillEdit(s.id)"
+                    >
+                      <FileText :size="14" style="color:var(--accent);flex-shrink:0" />
+                      <span class="skill-card-copy">
+                        <span class="skill-card-name">{{ s.name }}</span>
+                        <span class="dim skill-card-desc">{{ s.description }}</span>
+                      </span>
+                      <ChevronDown :size="14" class="skill-card-chevron" :class="{ open: editingSkill === s.id }" />
+                    </button>
+                    <button type="button" class="btn btn-danger btn-icon btn-sm" :aria-label="t('common.delete')" @click="skillToDelete = s.id">
                       <Trash2 :size="13" />
                     </button>
-                    <ChevronDown :size="14" :style="{ transform: editingSkill === s.id ? 'rotate(180deg)' : '', transition: '0.2s' }" />
                   </div>
                   <div v-if="editingSkill === s.id" class="skill-card-body">
                     <textarea
@@ -525,11 +532,16 @@
               <span
                 v-for="(m, i) in cfgForm.models" :key="`${m}-${i}`"
                 :class="['model-chip', { 'is-default': i === 0 }]"
-                :title="t('settings.cfg.modelChipHint')"
-                @click="pinModelTop(i)"
               >
-                {{ m }}<em v-if="i === 0">{{ t('common.default') }}</em>
-                <button type="button" class="model-chip-x" :title="t('common.delete')" @click.stop="removeModel(i)"><X :size="11" /></button>
+                <button
+                  type="button"
+                  class="model-chip-pin"
+                  :title="t('settings.cfg.modelChipHint')"
+                  @click="pinModelTop(i)"
+                >
+                  {{ m }}<em v-if="i === 0">{{ t('common.default') }}</em>
+                </button>
+                <button type="button" class="model-chip-x" :title="t('common.delete')" :aria-label="t('common.delete')" @click="removeModel(i)"><X :size="11" /></button>
               </span>
             </div>
             <div class="model-add-row">
@@ -1433,7 +1445,7 @@ onBeforeUnmount(stopUsagePoll)
   display: flex; align-items: center; gap: 8px;
   padding: 8px 12px; font-size: 13px; font-weight: 550;
   border: none; border-radius: var(--radius); background: transparent; color: var(--text-1);
-  cursor: pointer; transition: all 0.16s var(--ease-out); text-align: left; width: 100%;
+  cursor: pointer; transition: background 0.16s var(--ease-out), color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out); text-align: left; width: 100%;
 }
 .nav-item:hover { background: var(--bg-hover); color: var(--text-0); }
 .nav-item.active { background: var(--accent-bg); color: var(--accent-text); font-weight: 650; }
@@ -1535,18 +1547,31 @@ onBeforeUnmount(stopUsagePoll)
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
+  padding: 2px 6px 2px 8px;
   border: 1px solid var(--border);
   border-radius: 7px;
   font-size: 12px;
   color: var(--text-2);
   background: var(--bg-2);
-  cursor: pointer;
   user-select: none;
   transition: border-color .15s, color .15s;
 }
 .model-chip:hover { border-color: var(--accent); color: var(--text-1); }
 .model-chip.is-default { color: var(--text-1); font-weight: 600; border-color: var(--accent); }
+.model-chip-pin {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.model-chip-pin:focus-visible { outline: none; box-shadow: 0 0 0 2.5px var(--button-focus); }
 .model-chip em {
   font-style: normal;
   padding: 0 5px;
@@ -1559,7 +1584,7 @@ onBeforeUnmount(stopUsagePoll)
 .model-chip-x {
   display: inline-flex;
   align-items: center;
-  padding: 1px;
+  padding: 2px;
   border: none;
   border-radius: 4px;
   background: transparent;
@@ -1567,6 +1592,7 @@ onBeforeUnmount(stopUsagePoll)
   cursor: pointer;
 }
 .model-chip-x:hover { color: var(--error); background: var(--bg-3); }
+.model-chip-x:focus-visible { outline: none; box-shadow: 0 0 0 2.5px var(--button-focus); }
 .model-add-row { display: flex; gap: 8px; }
 .model-add-row .input { flex: 1; }
 
@@ -1592,7 +1618,7 @@ onBeforeUnmount(stopUsagePoll)
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  transition: all 0.16s var(--ease-out);
+  transition: background 0.16s var(--ease-out), color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
 }
 .template-type-chip:hover { background: var(--button-bg-hover); color: var(--text-0); }
 .template-type-chip:focus-visible { outline: none; box-shadow: 0 0 0 3.5px var(--button-focus); }
@@ -1610,7 +1636,7 @@ onBeforeUnmount(stopUsagePoll)
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  transition: all 0.16s var(--ease-out);
+  transition: background 0.16s var(--ease-out), color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
   white-space: nowrap;
 }
 .lang-option:hover { color: var(--text-0); }
@@ -1662,6 +1688,7 @@ onBeforeUnmount(stopUsagePoll)
   transition: border-color 0.12s, color 0.12s, background 0.12s;
 }
 .cfg-model-chip:hover { border-color: var(--accent); color: var(--accent); }
+.cfg-model-chip:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--button-focus); }
 .cfg-model-chip.is-default {
   border-color: var(--accent);
   background: var(--accent-bg);
@@ -1708,6 +1735,7 @@ onBeforeUnmount(stopUsagePoll)
 }
 .agent-pane-tab:hover { color: var(--text-0); }
 .agent-pane-tab.active { background: var(--accent-bg); color: var(--accent-text); }
+.agent-pane-tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--button-focus); }
 
 /* Agent 编辑语言跟随提示（卡片头右侧只读说明，切换请到「通用」页） */
 .agent-lang-follow { font-size: 11px; }
@@ -1738,7 +1766,7 @@ onBeforeUnmount(stopUsagePoll)
   display: flex; align-items: center; gap: 8px;
   padding: 7px 10px; font-size: 13px; font-weight: 550; cursor: pointer;
   border: none; border-radius: var(--radius); background: transparent; color: var(--text-1);
-  transition: all 0.16s var(--ease-out); width: 100%; text-align: left;
+  transition: background 0.16s var(--ease-out), color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out); width: 100%; text-align: left;
 }
 .skills-agent-item:hover { background: var(--bg-hover); color: var(--text-0); }
 .skills-agent-item.active { background: var(--accent-bg); color: var(--accent-text); font-weight: 650; }
@@ -1773,8 +1801,20 @@ onBeforeUnmount(stopUsagePoll)
 /* Skill */
 .skill-list { display: flex; flex-direction: column; gap: 10px; }
 .skill-card { overflow: hidden; }
-.skill-card-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; transition: background 0.15s; }
-.skill-card-head:hover { background: var(--bg-hover); }
+.skill-card-head { display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; }
+.skill-card-trigger {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px 8px 12px; border: none; border-radius: calc(var(--radius-lg) - 4px);
+  background: transparent; color: inherit; cursor: pointer; text-align: left; font: inherit;
+  transition: background 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+}
+.skill-card-trigger:hover { background: var(--bg-hover); }
+.skill-card-trigger:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--button-focus); }
+.skill-card-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.skill-card-name { font-weight: 600; font-size: 13px; color: var(--text-0); }
+.skill-card-desc { font-size: 11px; }
+.skill-card-chevron { flex-shrink: 0; color: var(--text-3); transition: transform 0.2s var(--ease-out); }
+.skill-card-chevron.open { transform: rotate(180deg); }
 .skill-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border); }
 .skill-card-foot { display: flex; align-items: center; gap: 8px; }
 
@@ -1788,7 +1828,7 @@ onBeforeUnmount(stopUsagePoll)
 /* Dialogs */
 .config-dialog { width: min(720px, calc(100vw - 40px)); }
 .config-dialog-body { display: flex; flex-direction: column; gap: 14px; }
-.skill-dialog { width: 440px; }
+.skill-dialog { width: min(440px, calc(100vw - 32px)); }
 .skill-dialog-body { display: flex; flex-direction: column; gap: 12px; }
 .dialog-sub { margin-top: 4px; font-size: 12px; color: var(--text-2); }
 .test-draft-btn { margin-right: auto; }
@@ -1804,7 +1844,7 @@ onBeforeUnmount(stopUsagePoll)
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  transition: all 0.16s var(--ease-out);
+  transition: background 0.16s var(--ease-out), color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
 }
 .preset-pill:hover { background: var(--button-bg-hover); color: var(--text-0); }
 .preset-pill:focus-visible { outline: none; box-shadow: 0 0 0 3.5px var(--button-focus); }
@@ -1844,7 +1884,7 @@ onBeforeUnmount(stopUsagePoll)
   color: var(--error);
 }
 .update-bar {
-  width: 220px;
+  width: min(220px, 100%);
   height: 5px;
   border-radius: 3px;
   background: var(--overlay-track);
@@ -1856,5 +1896,163 @@ onBeforeUnmount(stopUsagePoll)
   border-radius: 3px;
   background: var(--accent);
   transition: width 0.2s ease;
+}
+
+@media (max-width: 1024px) {
+  .settings-page {
+    height: auto;
+    min-height: 100%;
+  }
+  .settings-layout {
+    flex-direction: column;
+  }
+  .settings-nav {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+  }
+  .nav-group {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 6px;
+    width: 100%;
+  }
+  .nav-group-label {
+    display: none;
+  }
+  .nav-item {
+    width: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 7px 12px;
+  }
+  .settings-content {
+    overflow: visible;
+  }
+  .settings-scroll {
+    height: auto;
+    overflow: visible;
+    padding: 18px 20px 40px;
+  }
+  .skills-layout {
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+  .skills-agent-list {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding: 10px 16px;
+    gap: 6px;
+  }
+  .skills-agent-title {
+    display: none;
+  }
+  .skills-agent-item {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .agent-prompt-input {
+    min-height: 260px;
+  }
+  .skill-content-input {
+    min-height: 240px;
+  }
+}
+
+@media (max-width: 768px) {
+  .settings-nav {
+    padding: 8px 12px;
+  }
+  .settings-scroll {
+    padding: 14px 12px 36px;
+  }
+  .settings-head {
+    margin-bottom: 14px;
+  }
+  .settings-title {
+    font-size: 19px;
+  }
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+  .quick-card {
+    padding: 16px 14px;
+  }
+  .huobao-quick-row {
+    grid-template-columns: 1fr;
+  }
+  .hqm-row {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .setup-panel {
+    padding: 14px;
+  }
+  .svc-group-head {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+  }
+  .config-row {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .config-main {
+    flex: 1 1 calc(100% - 56px);
+    min-width: 0;
+  }
+  .config-row > .lang-picker {
+    width: 100%;
+  }
+  .lang-picker {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .lang-option {
+    padding: 0 10px;
+    font-size: 12px;
+    flex: 1 1 auto;
+    text-align: center;
+  }
+  .config-empty {
+    padding: 12px 14px;
+  }
+  .agent-pane-tabs {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+  .agent-card-body {
+    padding: 14px;
+  }
+  .skills-agent-list {
+    padding: 8px 12px;
+  }
+  .skills-head {
+    flex-wrap: wrap;
+  }
+  .skill-card-head {
+    padding: 4px 8px 4px 4px;
+  }
+  .skill-card-foot {
+    flex-wrap: wrap;
+  }
+  .config-dialog,
+  .skill-dialog {
+    width: calc(100vw - 24px);
+  }
+  .dialog-foot {
+    flex-wrap: wrap;
+  }
 }
 </style>

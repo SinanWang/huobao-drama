@@ -1,15 +1,16 @@
 <template>
   <Teleport to="body">
-    <div v-if="open" class="overlay" @click.self="emit('cancel')">
+    <div v-if="open" class="overlay" @click.self="!loading && emit('cancel')">
       <div class="dialog confirm-dialog" role="alertdialog" aria-modal="true" :aria-label="effectiveTitle">
-        <div class="confirm-icon">
-          <Trash2 :size="20" :stroke-width="1.8" />
+        <div class="confirm-icon" :class="`is-${variant}`">
+          <AlertTriangle v-if="variant === 'warning'" :size="20" :stroke-width="1.8" />
+          <Trash2 v-else :size="20" :stroke-width="1.8" />
         </div>
         <h2 class="confirm-title">{{ effectiveTitle }}</h2>
         <p class="confirm-message">{{ message }}</p>
         <div class="confirm-actions">
           <button type="button" class="btn" :disabled="loading" @click="emit('cancel')">{{ t('common.cancel') }}</button>
-          <button type="button" class="btn confirm-danger-btn" :disabled="loading" @click="emit('confirm')">
+          <button type="button" class="btn" :class="variant === 'danger' ? 'confirm-danger-btn' : 'btn-primary'" :disabled="loading" @click="emit('confirm')">
             <Loader2 v-if="loading" :size="13" class="animate-spin" />
             {{ loading ? effectiveLoadingText : effectiveConfirmText }}
           </button>
@@ -20,13 +21,14 @@
 </template>
 
 <script setup>
-import { Trash2, Loader2 } from 'lucide-vue-next'
+import { Trash2, AlertTriangle, Loader2 } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
 const props = defineProps({
   open: { type: Boolean, default: false },
+  variant: { type: String, default: 'danger' },
   // 缺省回退组件内 t()，调用方仍可显式覆盖
   title: { type: String, default: '' },
   message: { type: String, default: '' },
@@ -42,16 +44,30 @@ const effectiveConfirmText = computed(() => props.confirmText || t('common.delet
 const effectiveLoadingText = computed(() => props.loadingText || t('common.deleteLoading'))
 
 function onKeydown(e) {
-  if (e.key === 'Escape') emit('cancel')
-  if (e.key === 'Enter') emit('confirm')
+  if (props.loading) return
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    emit('cancel')
+    return
+  }
+  if (e.key === 'Enter') {
+    const target = e.target instanceof Element ? e.target : null
+    // 尊重焦点所在按钮/链接/表单控件的原生回车行为，避免落在「取消」按钮时反向触发确认
+    if (target?.closest('button, a, input, select, textarea, [role="button"]')) return
+    e.preventDefault()
+    emit('confirm')
+  }
 }
 
 watch(() => props.open, (v) => {
+  if (!import.meta.client) return
   if (v) window.addEventListener('keydown', onKeydown)
   else window.removeEventListener('keydown', onKeydown)
-})
+}, { immediate: true })
 
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+onUnmounted(() => {
+  if (import.meta.client) window.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <style scoped>
@@ -72,6 +88,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   align-items: center;
   justify-content: center;
   margin-bottom: 14px;
+}
+.confirm-icon.is-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.confirm-icon.is-primary {
+  background: var(--accent-bg);
+  color: var(--accent-text);
 }
 .confirm-title {
   font-size: 16px;

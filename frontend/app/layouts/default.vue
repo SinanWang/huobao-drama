@@ -179,7 +179,7 @@ watch(locale, checkAiConfigs)
   height: 32px;
   border-radius: var(--radius-pill);
   color: var(--text-2);
-  transition: all 0.18s var(--ease-out);
+  transition: color 0.18s var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
   line-height: 1;
 }
 .github-link:hover { color: var(--text-0); background: var(--bg-hover); }
@@ -193,7 +193,7 @@ watch(locale, checkAiConfigs)
   padding: 0 16px; border-radius: var(--radius-pill);
   font-size: 13px; font-weight: 600;
   color: var(--text-2); text-decoration: none;
-  transition: all 0.18s var(--ease-out);
+  transition: color 0.18s var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
   border: none;
   line-height: 1;
 }
@@ -223,11 +223,74 @@ watch(locale, checkAiConfigs)
   color: var(--warn-link); text-decoration: none;
   padding: 2px 10px; border-radius: var(--radius-pill);
   border: 1px solid var(--warn-border);
-  transition: all 0.18s var(--ease-out);
+  transition: color 0.18s var(--ease-out), background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
   line-height: 1.6;
 }
 .config-banner-link:hover { background: var(--warn-link-hover-bg); color: var(--warn-text); }
+.config-banner-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3.5px var(--button-focus);
+}
 
 /* Content */
 .content { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+@media (max-width: 1024px) {
+  .shell {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .header {
+    padding: 0 16px;
+    gap: 16px;
+  }
+  .config-banner {
+    padding: 8px 16px;
+    flex-wrap: wrap;
+  }
+  .content {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 768px) {
+  .header {
+    height: auto;
+    min-height: 54px;
+    padding: 8px 12px;
+    gap: 8px 10px;
+    flex-wrap: wrap;
+  }
+  .header-left {
+    order: 1;
+  }
+  .header-right {
+    order: 2;
+    margin-left: auto;
+    gap: 2px;
+  }
+  .header-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+  .nav-link {
+    flex: 1;
+    justify-content: center;
+    padding: 0 12px;
+  }
+  .brand {
+    gap: 8px;
+    padding: 4px 6px 4px 2px;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .config-banner {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+}
 </style>

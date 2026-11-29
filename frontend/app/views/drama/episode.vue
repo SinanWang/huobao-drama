@@ -319,14 +319,20 @@
                 <button class="asset-del-btn" :title="t('episode.asset.delChar')" @click.stop="askDeleteAsset('character', c)"><X :size="11" /></button>
                 <div class="character-asset-main">
                   <div class="character-asset-overview"><div class="character-portrait">
-                      <img
+                      <button
                         v-if="c.image_url || c.imageUrl"
-                        :src="thumbOf(assetImageSrc(c))"
-                        class="previewable-image"
-                        loading="lazy"
-                        @error="thumbFallback($event, assetImageSrc(c))"
+                        type="button"
+                        class="asset-img-btn"
+                        :aria-label="c.name"
                         @click.stop="openImageViewer(assetImageSrc(c), t('episode.asset.charImageTitle', { name: c.name }))"
-                      />
+                      >
+                        <img
+                          :src="thumbOf(assetImageSrc(c))"
+                          class="previewable-image"
+                          loading="lazy"
+                          @error="thumbFallback($event, assetImageSrc(c))"
+                        />
+                      </button>
                       <div v-else class="character-portrait-empty">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                       </div>
@@ -380,19 +386,25 @@
                 tabindex="0"
                 role="button"
                 @click="openAssetDetail('scene', s)"
-                @keydown.enter.prevent="openAssetDetail('scene', s)"
-                @keydown.space.prevent="openAssetDetail('scene', s)"
+                @keydown.enter.self.prevent="openAssetDetail('scene', s)"
+                @keydown.space.self.prevent="openAssetDetail('scene', s)"
               >
                 <button class="asset-del-btn" :title="t('episode.asset.delScene')" @click.stop="askDeleteAsset('scene', s)"><X :size="11" /></button>
                 <div class="asset-cover wide">
-                  <img
+                  <button
                     v-if="s.image_url || s.imageUrl"
-                    :src="thumbOf(assetImageSrc(s))"
-                    class="previewable-image"
-                    loading="lazy"
-                    @error="thumbFallback($event, assetImageSrc(s))"
+                    type="button"
+                    class="asset-img-btn"
+                    :aria-label="s.location"
                     @click.stop="openImageViewer(assetImageSrc(s), t('episode.asset.sceneImageTitle', { name: s.location }))"
-                  />
+                  >
+                    <img
+                      :src="thumbOf(assetImageSrc(s))"
+                      class="previewable-image"
+                      loading="lazy"
+                      @error="thumbFallback($event, assetImageSrc(s))"
+                    />
+                  </button>
                   <div v-else class="asset-cover-empty">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                   </div>
@@ -435,19 +447,25 @@
                 tabindex="0"
                 role="button"
                 @click="openAssetDetail('prop', p)"
-                @keydown.enter.prevent="openAssetDetail('prop', p)"
-                @keydown.space.prevent="openAssetDetail('prop', p)"
+                @keydown.enter.self.prevent="openAssetDetail('prop', p)"
+                @keydown.space.self.prevent="openAssetDetail('prop', p)"
               >
                 <button class="asset-del-btn" :title="t('episode.asset.delProp')" @click.stop="askDeleteAsset('prop', p)"><X :size="11" /></button>
                 <div class="asset-cover wide">
-                  <img
+                  <button
                     v-if="p.image_url || p.imageUrl"
-                    :src="thumbOf(assetImageSrc(p))"
-                    class="previewable-image"
-                    loading="lazy"
-                    @error="thumbFallback($event, assetImageSrc(p))"
+                    type="button"
+                    class="asset-img-btn"
+                    :aria-label="p.name"
                     @click.stop="openImageViewer(assetImageSrc(p), t('episode.asset.propImageTitle', { name: p.name }))"
-                  />
+                  >
+                    <img
+                      :src="thumbOf(assetImageSrc(p))"
+                      class="previewable-image"
+                      loading="lazy"
+                      @error="thumbFallback($event, assetImageSrc(p))"
+                    />
+                  </button>
                   <div v-else class="asset-cover-empty">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
                   </div>
@@ -551,8 +569,8 @@
                   role="button"
                   tabindex="0"
                   @click="onVideoTaskRowClick(task.storyboard)"
-                  @keydown.enter.prevent="onVideoTaskRowClick(task.storyboard)"
-                  @keydown.space.prevent="onVideoTaskRowClick(task.storyboard)"
+                  @keydown.enter.self.prevent="onVideoTaskRowClick(task.storyboard)"
+                  @keydown.space.self.prevent="onVideoTaskRowClick(task.storyboard)"
                 >
                   <div class="video-task-preview">
                     <span
@@ -641,8 +659,13 @@
                             v-for="asset in refBindableAssets.filter(a => a.kind === g.kind)"
                             :key="asset.key"
                             :class="['storyboard-ref-item', { bound: asset.bound }]"
+                            role="button"
+                            tabindex="0"
+                            :aria-pressed="asset.bound"
                             :title="asset.bound ? t('episode.ref.clickRemove') : t('episode.ref.clickAdd')"
                             @click="toggleShotBind(selectedSb, asset)"
+                            @keydown.enter.self.prevent="toggleShotBind(selectedSb, asset)"
+                            @keydown.space.self.prevent="toggleShotBind(selectedSb, asset)"
                           >
                             <button
                               type="button"
@@ -773,7 +796,8 @@
                   role="button"
                   tabindex="0"
                   @click="previewHistoryVideo(h)"
-                  @keydown.enter.prevent="previewHistoryVideo(h)"
+                  @keydown.enter.self.prevent="previewHistoryVideo(h)"
+                  @keydown.space.self.prevent="previewHistoryVideo(h)"
                 >
                   <video :src="videoSourceUrl(taskVideoPath(h))" :poster="posterOf(videoSourceUrl(taskVideoPath(h))) || undefined" preload="none" muted playsinline tabindex="-1" />
                   <span class="video-history-time">{{ formatHistoryTime(taskCreatedAt(h)) }}</span>
@@ -898,7 +922,8 @@
                   :role="m.status === 'completed' && m.merged_url ? 'button' : undefined"
                   :tabindex="m.status === 'completed' && m.merged_url ? 0 : undefined"
                   @click="m.status === 'completed' && m.merged_url && (activeMerge = m)"
-                  @keydown.enter.prevent="m.status === 'completed' && m.merged_url && (activeMerge = m)"
+                  @keydown.enter.self.prevent="m.status === 'completed' && m.merged_url && (activeMerge = m)"
+                  @keydown.space.self.prevent="m.status === 'completed' && m.merged_url && (activeMerge = m)"
                 >
                   <div class="merge-card-thumb">
                     <video
@@ -963,7 +988,8 @@
                   :role="hasVid(sb) ? 'button' : undefined"
                   :tabindex="hasVid(sb) ? 0 : undefined"
                   @click="toggleExportSelect(sb)"
-                  @keydown.enter.prevent="toggleExportSelect(sb)"
+                  @keydown.enter.self.prevent="toggleExportSelect(sb)"
+                  @keydown.space.self.prevent="toggleExportSelect(sb)"
                 >
                   <div class="exp-thumb">
                     <video
@@ -980,14 +1006,16 @@
                     </div>
                     <span class="exp-thumb-index">#{{ String(i+1).padStart(2,'0') }}</span>
                     <span v-if="sb.duration" class="exp-thumb-duration">{{ sb.duration }}s</span>
-                    <span
+                    <button
                       v-if="hasVid(sb)"
+                      type="button"
                       class="exp-play"
+                      :aria-label="t('episode.export.previewShot')"
                       :title="t('episode.export.previewShot')"
                       @click.stop="previewShot = sb"
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-                    </span>
+                    </button>
                     <span v-if="hasVid(sb)" :class="['exp-check', isExportSelected(sb.id) && 'on']">
                       <svg v-if="isExportSelected(sb.id)" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     </span>
@@ -1046,14 +1074,20 @@
                   preload="none"
                   playsinline
                 />
-                <img
+                <button
                   v-else-if="row.previewUrl"
-                  :src="thumbOf(genTaskPreviewSrc(row.previewUrl))"
-                  :alt="row.targetLabel"
-                  loading="lazy"
-                  @error="thumbFallback($event, genTaskPreviewSrc(row.previewUrl))"
+                  type="button"
+                  class="asset-img-btn"
+                  :aria-label="row.targetLabel"
                   @click="openImageViewer(genTaskPreviewSrc(row.previewUrl), row.targetLabel)"
-                />
+                >
+                  <img
+                    :src="thumbOf(genTaskPreviewSrc(row.previewUrl))"
+                    :alt="row.targetLabel"
+                    loading="lazy"
+                    @error="thumbFallback($event, genTaskPreviewSrc(row.previewUrl))"
+                  />
+                </button>
                 <div v-else class="video-task-empty">
                   <Loader2 v-if="genTaskStateClass(row.status) === 'pending'" :size="18" class="animate-spin" />
                   <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
@@ -1442,6 +1476,15 @@
         @confirm="confirmDeleteAsset"
         @cancel="assetDelete.open = false"
       />
+      <ConfirmDialog
+        :open="newVideoConfirm.open"
+        variant="warning"
+        :title="t('episode.recovery.newGeneration')"
+        :message="t('episode.recovery.confirmNew')"
+        :confirm-text="t('episode.recovery.newGeneration')"
+        @confirm="confirmNewVideo"
+        @cancel="newVideoConfirm = { open: false, sb: null, opts: null }"
+      />
     </main>
     </div>
   </div>
@@ -1741,6 +1784,14 @@ async function saveAssetCreate() {
   } finally {
     assetCreate.value.saving = false
   }
+}
+
+// ─── 重新生成确认弹窗 ──────────────────────────────────────
+const newVideoConfirm = ref({ open: false, sb: null, opts: null })
+function confirmNewVideo() {
+  const { sb, opts } = newVideoConfirm.value
+  newVideoConfirm.value = { open: false, sb: null, opts: null }
+  if (sb) void genVid(sb, opts)
 }
 
 // ─── 删除资产 ────────────────────────────────────────────────
@@ -2243,7 +2294,7 @@ function confirmBatchVideos() {
   batchVideoConfirm.value = { open: false, targets: [] }
   if (!targets.length) return
   const ids = targets.map(s => s.id)
-  targets.forEach(sb => genVid(sb, { silent: true }))
+  targets.forEach(sb => genVid(sb, { silent: true, confirmed: true }))
   toast.success(t('episode.vid.batchStarted', { n: ids.length }))
   watchAsyncResult(() => ids.every(id => {
     const target = sbs.value.find(s => s.id === id)
@@ -3367,7 +3418,10 @@ async function genVid(sb, opts = {}) {
   if (!opts.forceNew && canRecoverVideo(sb.id)) return recoverVideo(sb)
   const latest = latestVideoTask(sb.id)
   const forceNew = opts.forceNew || latest?.status === 'failed'
-  if (forceNew && !window.confirm(t('episode.recovery.confirmNew'))) return
+  if (forceNew && !opts.confirmed) {
+    newVideoConfirm.value = { open: true, sb, opts: { ...opts, forceNew: true, confirmed: true } }
+    return
+  }
   const referenceImages = getShotReferenceImages(sb)
   // 参考素材完全来自分镜绑定的角色/场景/道具图片
   const params = {
@@ -3681,7 +3735,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   padding: 0 12px;
   border: none; border-radius: var(--radius-pill);
   background: var(--overlay-track); color: var(--text-1);
-  cursor: pointer; transition: all 0.18s var(--ease-out);
+  cursor: pointer; transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
   font-size: 12px;
   font-weight: 650;
   line-height: 1;
@@ -3751,7 +3805,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   border-radius: var(--radius);
   font-size: 13px; font-weight: 600;
   background: transparent; border: 1px solid transparent; color: var(--text-2); cursor: pointer;
-  transition: all 0.18s var(--ease-out); width: 100%; text-align: left;
+  transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out); width: 100%; text-align: left;
 }
 .pipe-item:hover {
   background: var(--bg-hover);
@@ -3803,16 +3857,16 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   width: 16px; height: 16px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: var(--bg-2); border: 1px solid var(--border);
-  color: var(--text-3); flex-shrink: 0; transition: all 0.15s;
+  color: var(--text-3); flex-shrink: 0; transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), color 0.15s var(--ease-out);
   position: relative;
   z-index: 1;
 }
 .pipe-item.active .pipe-icon { background: var(--sel); border-color: var(--sel); color: var(--surface-raised); }
 .pipe-item.done .pipe-icon { background: var(--success-bg); border-color: var(--success-bg); color: var(--success); }
 .pipe-item.active.done .pipe-icon { background: var(--sel); border-color: var(--sel); color: var(--surface-raised); }
-.icon-active { background: var(--sel) !important; border-color: var(--sel) !important; color: var(--surface-raised) !important; }
-.icon-done { background: var(--success-bg) !important; border-color: var(--success-bg) !important; color: var(--success) !important; }
-.pipe-item.active.done .icon-done { background: var(--sel) !important; border-color: var(--sel) !important; color: var(--surface-raised) !important; }
+.pipe-icon.icon-active { background: var(--sel); border-color: var(--sel); color: var(--surface-raised); }
+.pipe-icon.icon-done { background: var(--success-bg); border-color: var(--success-bg); color: var(--success); }
+.pipe-item.active.done .pipe-icon.icon-done { background: var(--sel); border-color: var(--sel); color: var(--surface-raised); }
 
 .pipe-label { flex: 1; font-size: 12.5px; }
 .pipe-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -3967,7 +4021,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   min-height: 28px;
   padding: 0 10px; font-size: 12.5px; font-weight: 650; color: var(--button-text);
   background: var(--button-bg); border: 1px solid var(--button-border); border-radius: var(--button-radius);
-  cursor: pointer; transition: all 0.18s var(--ease-out);
+  cursor: pointer; transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
   box-shadow: var(--button-shadow);
 }
 .refresh-btn:hover {
@@ -4127,9 +4181,10 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   border: 1px solid var(--border);
   background: var(--surface-raised);
   cursor: pointer;
-  transition: border-color 0.15s var(--ease-out), opacity 0.15s var(--ease-out);
+  transition: border-color 0.15s var(--ease-out), opacity 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
 }
 .storyboard-ref-item:hover { border-color: var(--accent); }
+.storyboard-ref-item:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--button-focus); }
 .storyboard-ref-item:not(.bound) {
   background: transparent;
   border-color: var(--border);
@@ -4263,7 +4318,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
 .prod-tab {
   display: flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; font-size: 11px;
   border: 1px solid transparent; background: transparent; color: var(--text-2); cursor: pointer;
-  border-radius: calc(var(--radius) - 2px); transition: all 0.18s var(--ease-out); font-weight: 650;
+  border-radius: calc(var(--radius) - 2px); transition: color 0.18s var(--ease-out), background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out); font-weight: 650;
   line-height: 1;
 }
 .prod-tab:hover { color: var(--text-0); background: var(--button-bg); border-color: var(--button-border); }
@@ -4334,8 +4389,23 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   transition: opacity 0.15s, background 0.15s;
 }
 .asset-del-btn:hover { background: var(--action-danger); }
+.asset-del-btn:focus-visible { opacity: 1; outline: none; box-shadow: 0 0 0 3px var(--button-focus); }
 .character-asset-card:hover .asset-del-btn,
 .asset-click-card:hover .asset-del-btn { opacity: 1; }
+.asset-img-btn {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
+}
+.asset-img-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
 
 /* 分镜勾选：选择后批量生成视频提示词 */
 .shot-check {
@@ -4638,7 +4708,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   display: flex; align-items: center; gap: 14px;
   padding: 12px 14px; cursor: pointer;
   border-radius: var(--radius-lg);
-  transition: all 0.15s;
+  transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
   border: 1.5px solid transparent;
 }
 .frame-row:hover { background: var(--bg-0); border-color: var(--border); }
@@ -4673,7 +4743,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   position: relative; width: 130px; aspect-ratio: 16/9;
   border-radius: 6px; overflow: hidden;
   background: var(--bg-2); cursor: pointer;
-  transition: all 0.15s; border: 1.5px solid var(--border);
+  transition: border-color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out); border: 1.5px solid var(--border);
 }
 .frame-thumb:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
 .frame-thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -4819,6 +4889,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   transition: border-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
 }
 .video-history-item:hover { border-color: var(--border-strong); }
+.video-history-item:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--button-focus); }
 .video-history-item video {
   width: 100%;
   height: 100%;
@@ -4871,7 +4942,9 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   line-height: 1;
   cursor: pointer;
 }
-.video-history-item:hover .video-history-del { display: flex; }
+.video-history-item:hover .video-history-del,
+.video-history-item:focus-within .video-history-del { display: flex; }
+.video-history-del:focus-visible { outline: none; box-shadow: 0 0 0 2.5px var(--button-focus); }
 .video-task-player {
   min-width: 0;
   min-height: 0;
@@ -5799,6 +5872,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 .merge-card-meta .btn { margin-left: auto; }
 .merge-card.playable { cursor: pointer; }
 .merge-card.playable:hover { border-color: var(--border-strong); box-shadow: var(--shadow-card); }
+.merge-card.playable:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--button-focus); }
 .merge-card-thumb { position: relative; }
 .merge-card-play {
   position: absolute;
@@ -5849,6 +5923,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 .exp-card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; border-radius: var(--radius); background: var(--surface-raised); border: 1px solid var(--border); }
 .exp-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-card); }
 .exp-card.playable { cursor: pointer; }
+.exp-card.playable:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--button-focus); }
 .exp-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
 .exp-check {
   position: absolute;
@@ -5901,12 +5976,15 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 }
 /* 镜头预览：悬停浮现的居中播放钮，点击打开预览弹窗（不影响卡片勾选） */
 .exp-play {
+  appearance: none;
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%) scale(0.9);
   width: 36px;
   height: 36px;
+  padding: 0;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5915,9 +5993,11 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   color: #fff;
   opacity: 0;
   cursor: pointer;
-  transition: opacity 0.15s, transform 0.15s, background 0.15s;
+  transition: opacity 0.15s, transform 0.15s, background 0.15s, box-shadow 0.15s;
 }
-.exp-card:hover .exp-play { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.exp-card:hover .exp-play,
+.exp-play:focus-visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.exp-play:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--button-focus); }
 .exp-play:hover { background: var(--accent); }
 /* 导出完成手动标记按钮 */
 .export-done-btn.on {
@@ -5931,13 +6011,117 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 /* Shared */
 .dim { color: var(--text-3); }
 
-@media (max-width: 1080px) {
+@media (max-width: 1024px) {
+  .studio {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .studio-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .studio-topbar-main {
+    flex-wrap: wrap;
+  }
+
+  .studio-topbar-side {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .studio-model-picks {
+    flex-wrap: wrap;
+    border-right: none;
+    padding-right: 0;
+    margin-right: 0;
+    gap: 8px;
+  }
+
+  .studio-actions {
+    flex-wrap: wrap;
+  }
+
+  .studio-meta-row {
+    flex-wrap: wrap;
+  }
+
   .studio-body {
     grid-template-columns: 1fr;
   }
 
+  .sidebar,
+  .sidebar.collapsed {
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .pipeline {
+    overflow: visible;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .sidebar.collapsed .pipe-section-label {
+    justify-content: flex-start;
+    padding: 0 7px 2px;
+  }
+  .sidebar.collapsed .pipe-section-label > span:not(.pipe-section-state) {
+    display: inline;
+  }
+  .sidebar.collapsed .pipe-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-content: stretch;
+    padding: 5px 8px;
+  }
+  .sidebar.collapsed .pipe-item .pipe-copy {
+    display: flex;
+  }
+  .sidebar.collapsed .pipe-icon {
+    width: 16px;
+    height: 16px;
+  }
+  .sidebar.collapsed .sidebar-progress {
+    display: flex;
+  }
+  .sidebar.collapsed .sidebar-bottom {
+    align-items: stretch;
+    padding: 9px 10px 10px;
+  }
+  .sidebar.collapsed .refresh-btn {
+    width: 100%;
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    gap: 6px;
+  }
+  .sidebar-toggle {
+    display: none;
+  }
+
+  .main,
+  .content-panel {
+    overflow: visible;
+  }
+
+  .fill-textarea {
+    min-height: 320px;
+  }
+
+  .video-task-workbench,
   .video-task-workbench.has-player {
     grid-template-columns: var(--vleft, 208px) minmax(0, 1fr);
+    overflow: visible;
   }
 
   .video-task-side {
@@ -5964,7 +6148,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   }
 
   .character-asset-grid {
-    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   }
 
   .video-task-head {
@@ -5999,7 +6183,8 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
     padding: 16px;
   }
 
-  .asset-detail-dialog {
+  .asset-detail-dialog,
+  .merge-viewer-dialog {
     width: calc(100vw - 32px);
     max-height: calc(100vh - 32px);
   }
@@ -6017,7 +6202,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   .asset-detail-text-block {
     grid-template-columns: 1fr;
   }
-
 }
 
 /* ===== 任务列表面板 ===== */
@@ -6100,7 +6284,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   justify-content: center;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 768px) {
   .studio {
     padding: 8px;
     gap: 8px;
@@ -6110,32 +6294,48 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
     align-items: flex-start;
   }
 
-  .studio-topbar {
-    flex-direction: column;
-    align-items: stretch;
+  .studio-title {
+    white-space: normal;
+    word-break: break-word;
   }
 
-  .studio-topbar-side {
-    justify-content: space-between;
+  .pipeline {
+    grid-template-columns: 1fr;
   }
 
-  .sidebar {
-    max-height: 340px;
-  }
-
-  .studio-topbar-side,
-  .studio-actions {
+  .step-toolbar {
     flex-wrap: wrap;
+    gap: 8px;
   }
 
   .toolbar-right,
-  .export-bar {
+  .export-bar,
+  .asset-bar-actions,
+  .export-section-head {
     flex-wrap: wrap;
+  }
+
+  .asset-bar-divider {
+    display: none;
+  }
+
+  .fill-textarea {
+    padding: 16px;
+    min-height: 260px;
+  }
+
+  .field-row {
+    flex-direction: column;
   }
 
   .asset-grid,
   .character-asset-grid,
-  .prod-grid {
+  .prod-grid,
+  .export-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .storyboard-ref-group {
     grid-template-columns: 1fr;
   }
 
@@ -6160,9 +6360,10 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
     flex-direction: column;
   }
 
-  .video-task-workbench {
+  .video-task-workbench,
+  .video-task-workbench.has-player {
     grid-template-columns: 1fr;
-    overflow-y: auto;
+    overflow: visible;
   }
 
   /* 窄屏纵向堆叠后无栏间分界，隐藏拖拽分隔条 */
@@ -6180,7 +6381,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
     border-left: 0;
   }
 
-  /* 窄屏：中列改为纵向堆叠，由外层 workbench 整体滚动 */
+  /* 窄屏：中列改为纵向堆叠，由外层整体滚动 */
   .video-main-col {
     display: flex;
     flex-direction: column;
@@ -6193,7 +6394,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   }
 
   .video-task-side .video-task-inspector {
-    flex: none; /* 窄屏下由外层 workbench 整体滚动，检查器按内容撑开，不参与 flex 收缩 */
+    flex: none;
     border-top: 0;
     display: flex;
     flex-direction: column;
@@ -6205,7 +6406,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   }
 
   .video-task-player {
-    flex: none; /* 禁止收缩：否则 stage 的 min-height 会使其溢出播放器并遮挡下方检查器 */
+    flex: none;
   }
 
   .video-player-stage {
@@ -6235,5 +6436,25 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
     width: 100%;
   }
 
+  .merge-card {
+    width: min(260px, 78vw);
+  }
+
+  .image-viewer-overlay,
+  .asset-detail-overlay {
+    padding: 12px;
+  }
+
+  .image-viewer-dialog,
+  .asset-detail-dialog,
+  .merge-viewer-dialog {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .asset-detail-head,
+  .asset-detail-foot {
+    flex-wrap: wrap;
+  }
 }
 </style>

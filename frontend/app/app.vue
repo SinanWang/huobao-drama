@@ -57,55 +57,66 @@ onMounted(() => {
 @import url('./assets/studio.css');
 
 /* === 应用内引导（driver.js）主题覆写 — 跟随设计 token === */
-.huobao-tour-popover {
-  background: var(--surface-raised) !important;
-  color: var(--text-1) !important;
-  border: 1px solid var(--border) !important;
-  border-radius: var(--radius-lg) !important;
-  box-shadow: var(--shadow-elevated) !important;
+.driver-layer .driver-popover.huobao-tour-popover,
+.driver-popover.huobao-tour-popover {
+  background: var(--surface-raised);
+  color: var(--text-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-elevated);
   max-width: 340px;
 }
-.huobao-tour-popover .driver-popover-title {
-  color: var(--text-0) !important;
-  font: 700 14px/1.3 var(--font-body) !important;
+.driver-popover.huobao-tour-popover .driver-popover-title {
+  color: var(--text-0);
+  font: 700 14px/1.3 var(--font-body);
   letter-spacing: -0.01em;
 }
-.huobao-tour-popover .driver-popover-description {
-  color: var(--text-2) !important;
-  font: 400 12.5px/1.65 var(--font-body) !important;
+.driver-popover.huobao-tour-popover .driver-popover-description {
+  color: var(--text-2);
+  font: 400 12.5px/1.65 var(--font-body);
 }
-.huobao-tour-popover .driver-popover-progress-text {
-  color: var(--text-3) !important;
-  font-size: 10.5px !important;
+.driver-popover.huobao-tour-popover .driver-popover-progress-text {
+  color: var(--text-3);
+  font-size: 10.5px;
 }
-.huobao-tour-popover .driver-popover-close-btn {
-  color: var(--text-3) !important;
+.driver-popover.huobao-tour-popover .driver-popover-close-btn {
+  color: var(--text-3);
 }
-.huobao-tour-popover .driver-popover-navigation-btns {
+.driver-popover.huobao-tour-popover .driver-popover-close-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--button-focus);
+  border-radius: var(--radius-sm);
+}
+.driver-popover.huobao-tour-popover .driver-popover-navigation-btns {
   gap: 6px;
 }
-.huobao-tour-popover .driver-popover-navigation-btns button {
-  background: var(--button-bg) !important;
-  color: var(--button-text) !important;
-  border: none !important;
-  border-radius: var(--radius-pill) !important;
-  padding: 5px 14px !important;
-  font: 600 12px var(--font-body) !important;
-  text-shadow: none !important;
+.driver-popover.huobao-tour-popover .driver-popover-navigation-btns button {
+  background: var(--button-bg);
+  color: var(--button-text);
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 5px 14px;
+  font: 600 12px var(--font-body);
+  text-shadow: none;
   cursor: pointer;
 }
-.huobao-tour-popover .driver-popover-navigation-btns button.driver-popover-next-btn,
-.huobao-tour-popover .driver-popover-navigation-btns button.driver-popover-done-btn {
-  background: var(--accent-gradient) !important;
-  color: var(--on-accent) !important;
+.driver-popover.huobao-tour-popover .driver-popover-navigation-btns button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3.5px var(--button-focus);
 }
+.driver-popover.huobao-tour-popover .driver-popover-navigation-btns button.driver-popover-next-btn,
+.driver-popover.huobao-tour-popover .driver-popover-navigation-btns button.driver-popover-done-btn {
+  background: var(--accent-gradient);
+  color: var(--on-accent);
+}
+.driver-layer .driver-overlay,
 .driver-overlay {
-  background: var(--scrim) !important;
+  background: var(--scrim);
   backdrop-filter: blur(2px);
 }
 /* 高亮框描边用品牌橙 */
 .driver-active-element .driver-popover-arrow svg path,
 .driver-active-element .driver-popover-arrow svg polygon {
-  fill: var(--accent) !important;
+  fill: var(--accent);
 }
 </style>

@@ -446,7 +446,7 @@ select.input { appearance: auto; cursor: pointer; padding-right: 14px; }
   color: var(--text-2);
   font: 600 12.5px var(--font-body);
   letter-spacing: -0.01em;
-  transition: all 0.18s var(--ease-out);
+  transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
 }
 .seg-item:hover { color: var(--text-0); }
 .seg-item.on { background: var(--seg-active-bg); color: var(--text-0); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
@@ -572,3 +572,48 @@ select.input { appearance: auto; cursor: pointer; padding-right: 14px; }
   color: var(--text-3);
 }
 .app-menu-sep { height: 1px; margin: 4px 6px; background: var(--border); }
+
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1024px) {
+  html, body, #__nuxt {
+    height: auto;
+    min-height: 100%;
+  }
+  body {
+    overflow-x: clip;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .overlay {
+    padding: 12px;
+  }
+  .dialog {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+  .dialog-head {
+    padding: var(--sp-4);
+  }
+  .dialog-body {
+    padding: var(--sp-4);
+  }
+  .dialog-foot {
+    padding: var(--sp-3) var(--sp-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

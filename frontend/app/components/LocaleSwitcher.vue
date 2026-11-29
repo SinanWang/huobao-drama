@@ -49,7 +49,7 @@ function select(l) {
   background: transparent;
   font-size: 13px; font-weight: 600;
   color: var(--text-2); cursor: pointer;
-  transition: all 0.18s var(--ease-out);
+  transition: color 0.18s var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
   line-height: 1;
 }
 .locale-trigger:hover { color: var(--text-0); background: var(--bg-hover); }

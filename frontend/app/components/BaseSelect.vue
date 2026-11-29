@@ -171,7 +171,7 @@ function onSearchKeydown(e) {
   border: 1px solid var(--button-border);
   border-radius: var(--button-radius);
   cursor: pointer;
-  transition: all 0.18s var(--ease-out);
+  transition: border-color 0.18s var(--ease-out), background 0.18s var(--ease-out), color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
   white-space: nowrap;
   min-width: 0;
   width: 100%;

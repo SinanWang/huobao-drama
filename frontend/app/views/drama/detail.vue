@@ -53,7 +53,11 @@
         :key="ep.id"
         :class="['card', 'ep-card', `ep-card-${epStatus(ep)}`]"
         :style="{ animationDelay: `${i * 0.05}s` }"
+        role="button"
+        tabindex="0"
         @click="navigateTo(`/drama/${drama.id}/episode/${ep.episode_number || ep.episodeNumber}`)"
+        @keydown.enter.self.prevent="navigateTo(`/drama/${drama.id}/episode/${ep.episode_number || ep.episodeNumber}`)"
+        @keydown.space.self.prevent="navigateTo(`/drama/${drama.id}/episode/${ep.episode_number || ep.episodeNumber}`)"
       >
         <!-- 上区：编号 + 标题元数据 + 状态 -->
         <div class="ep-card-top">
@@ -147,7 +151,7 @@
       </div>
 
       <!-- Empty episode state（点击也可直接添加第一集） -->
-      <div v-if="!drama.episodes?.length" class="card ep-empty" role="button" tabindex="0" :title="t('detail.ep.emptyCreateTitle')" @click="openAddEpisode" @keydown.enter="openAddEpisode">
+      <div v-if="!drama.episodes?.length" class="card ep-empty" role="button" tabindex="0" :title="t('detail.ep.emptyCreateTitle')" @click="openAddEpisode" @keydown.enter.prevent="openAddEpisode" @keydown.space.prevent="openAddEpisode">
         <div class="ep-empty-icon">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
             <circle cx="12" cy="12" r="10"/>
@@ -159,7 +163,7 @@
       </div>
 
       <!-- 已有剧集时，列表末尾常驻「添加下一集」卡片 -->
-      <div v-else class="card ep-empty ep-add" role="button" tabindex="0" :title="t('detail.ep.addNextTitle', { n: (drama.episodes?.length || 0) + 1 })" @click="openAddEpisode" @keydown.enter="openAddEpisode">
+      <div v-else class="card ep-empty ep-add" role="button" tabindex="0" :title="t('detail.ep.addNextTitle', { n: (drama.episodes?.length || 0) + 1 })" @click="openAddEpisode" @keydown.enter.prevent="openAddEpisode" @keydown.space.prevent="openAddEpisode">
         <div class="ep-empty-icon">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
             <circle cx="12" cy="12" r="10"/>
@@ -223,7 +227,15 @@
                 <div class="character-asset-main">
                   <div class="character-asset-overview">
                     <div class="character-portrait">
-                      <img v-if="matHasImage(m)" :src="thumbOf(assetSrc(m))" class="previewable-image" loading="lazy" @error="thumbFallback($event, assetSrc(m))" @click.stop="openAssetViewer(m)" />
+                      <button
+                        v-if="matHasImage(m)"
+                        type="button"
+                        class="asset-img-btn"
+                        :aria-label="m.name"
+                        @click.stop="openAssetViewer(m)"
+                      >
+                        <img :src="thumbOf(assetSrc(m))" class="previewable-image" loading="lazy" @error="thumbFallback($event, assetSrc(m))" />
+                      </button>
                       <div v-else class="character-portrait-empty">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                       </div>
@@ -271,11 +283,19 @@
                 tabindex="0"
                 role="button"
                 @click="openEdit(m)"
-                @keydown.enter.prevent="openEdit(m)"
-                @keydown.space.prevent="openEdit(m)"
+                @keydown.enter.self.prevent="openEdit(m)"
+                @keydown.space.self.prevent="openEdit(m)"
               >
                 <div class="asset-cover wide">
-                  <img v-if="matHasImage(m)" :src="thumbOf(assetSrc(m))" class="previewable-image" loading="lazy" @error="thumbFallback($event, assetSrc(m))" @click.stop="openAssetViewer(m)" />
+                  <button
+                    v-if="matHasImage(m)"
+                    type="button"
+                    class="asset-img-btn"
+                    :aria-label="m.name || m.location"
+                    @click.stop="openAssetViewer(m)"
+                  >
+                    <img :src="thumbOf(assetSrc(m))" class="previewable-image" loading="lazy" @error="thumbFallback($event, assetSrc(m))" />
+                  </button>
                   <div v-else class="asset-cover-empty">
                     <svg v-if="g.kindKey === 'scene'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                     <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
@@ -1010,6 +1030,7 @@ onMounted(load)
 .tab-btn:hover { color: var(--text-0); }
 .tab-btn.on { color: var(--text-0); font-weight: 650; }
 .tab-btn.on::after { background: var(--accent); }
+.tab-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--button-focus); border-radius: var(--radius-sm); }
 .tab-count {
   display: inline-flex;
   align-items: center;
@@ -1046,6 +1067,11 @@ onMounted(load)
 }
 .ep-card:hover {
   border-color: var(--border-strong);
+}
+.ep-card:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3.5px var(--button-focus);
 }
 
 /* 上区：编号 + 标题元数据 + 状态 */
@@ -1115,6 +1141,7 @@ onMounted(load)
   background: var(--accent-gradient); color: var(--on-accent, #fff);
   box-shadow: 0 2px 8px var(--accent-glow);
 }
+.ep-enter:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--button-focus); }
 .ep-enter svg { transition: transform 0.18s var(--ease-out); }
 .ep-enter:hover svg { transform: translateX(2px); }
 .ep-status-btn {
@@ -1127,6 +1154,7 @@ onMounted(load)
   white-space: nowrap;
 }
 .ep-status-btn:hover { color: var(--text-0); background: var(--bg-3); }
+.ep-status-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--button-focus); }
 
 /* 分辨率标签 */
 .ep-res-btn {
@@ -1138,6 +1166,7 @@ onMounted(load)
   transition: background 0.14s, color 0.14s;
 }
 .ep-res-btn:hover { background: var(--bg-hover); color: var(--text-1); }
+.ep-res-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--button-focus); }
 
 /* 状态圆点 */
 .status-dot {
@@ -1164,6 +1193,7 @@ onMounted(load)
   transition: border-color 0.2s, color 0.2s, background 0.2s;
 }
 .ep-empty:hover { border-color: var(--accent-text); color: var(--accent-text); background: var(--accent-bg); }
+.ep-empty:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3.5px var(--button-focus); }
 .ep-empty-icon {
   width: 28px; height: 28px; border-radius: 50%;
   background: var(--bg-2); color: var(--text-3);
@@ -1371,6 +1401,20 @@ onMounted(load)
 .asset-cover { position: relative; aspect-ratio: 1; background: var(--bg-2); overflow: hidden; }
 .asset-cover.wide { aspect-ratio: 16/9; }
 .asset-cover img { width: 100%; height: 100%; object-fit: cover; }
+.asset-img-btn {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
+}
+.asset-img-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
 .previewable-image { cursor: zoom-in; transition: transform 0.18s var(--ease-out), filter 0.18s var(--ease-out); }
 .previewable-image:hover { transform: scale(1.015); filter: saturate(1.04); }
 .asset-cover-badge {
@@ -1624,11 +1668,28 @@ onMounted(load)
 .mat-detail-secondary-actions,
 .mat-detail-primary-actions { display: flex; align-items: center; gap: 8px; }
 
-@media (max-width: 860px) {
-  .page { padding: 16px 16px 32px; }
+@media (max-width: 1024px) {
+  .page { height: auto; overflow: visible; padding: 18px 20px 36px; }
+  .ep-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .mat-detail-overlay { padding: 16px; }
+  .mat-detail-dialog { width: calc(100vw - 32px); max-height: calc(100vh - 32px); }
+  .mat-detail-shell { grid-template-columns: 1fr; }
+  .mat-detail-preview-panel { position: static; }
+}
+
+@media (max-width: 768px) {
+  .page { padding: 14px 12px 32px; }
   .page-head { flex-wrap: wrap; }
   .ep-grid { grid-template-columns: 1fr; }
+  .character-asset-grid,
+  .asset-grid { grid-template-columns: 1fr; }
   .ep-actions { opacity: 1; } /* 移动端始终显示操作按钮 */
+  .mat-detail-overlay { padding: 12px; }
+  .mat-detail-dialog { width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+  .mat-detail-meta-row,
+  .mat-detail-edit-grid { grid-template-columns: 1fr; }
+  .mat-detail-head,
+  .mat-detail-foot { flex-wrap: wrap; }
   .dialog-foot { flex-wrap: wrap; gap: 10px; }
   .dialog-foot-copy { display: none; }
 }

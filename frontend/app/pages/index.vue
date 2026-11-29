@@ -439,7 +439,7 @@ onMounted(() => setTimeout(() => autoTour('index', INDEX_TOUR, t), 600))
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  transition: all 0.16s var(--ease-out);
+  transition: background 0.16s var(--ease-out), color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
 }
 .filter-chip:hover { color: var(--text-0); background: var(--bg-active); }
 .filter-chip:focus-visible {
@@ -641,6 +641,9 @@ onMounted(() => setTimeout(() => autoTour('index', INDEX_TOUR, t), 600))
 .field-hint { font-size: 11px; color: var(--text-3); line-height: 1.5; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
+@media (max-width: 1024px) {
+  .page { height: auto; overflow: visible; }
+}
 @media (max-width: 900px) {
   .project-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 }
