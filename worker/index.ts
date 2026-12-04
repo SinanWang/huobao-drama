@@ -9,6 +9,8 @@ export interface Env {
   SESSION_SECRET?: string
   INTERNAL_SYNC_TOKEN?: string
   HUOBAO_API_TOKEN?: string
+  SEEAPI_API_KEY?: string
+  SEEAPI_API_BASE_URL?: string
 }
 
 export class HuobaoContainer extends Container<Env> {
@@ -23,6 +25,8 @@ export class HuobaoContainer extends Container<Env> {
     R2_BRIDGE_URL: this.env.R2_BRIDGE_URL || 'https://video.sinan.win',
     INTERNAL_SYNC_TOKEN: this.env.INTERNAL_SYNC_TOKEN || '',
     HUOBAO_API_TOKEN: this.env.HUOBAO_API_TOKEN || this.env.INTERNAL_SYNC_TOKEN || '',
+    SEEAPI_API_KEY: this.env.SEEAPI_API_KEY || '',
+    SEEAPI_API_BASE_URL: this.env.SEEAPI_API_BASE_URL || '',
   }
 
   override onStart(): void {

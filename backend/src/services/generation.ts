@@ -5,7 +5,14 @@
 import { db, getInsertId, schema } from '../db/index.js'
 import { and, desc, eq, gt } from 'drizzle-orm'
 import fs from 'node:fs'
+import sharp from 'sharp'
 import { getAbsolutePath } from '../utils/storage.js'
+import {
+  moderateImageWithSeeApi,
+  moderateTextWithSeeApi,
+  moderateVideoWithSeeApi,
+  SeeApiModerationError,
+} from './seeapi-moderation.js'
 import { downloadVideo, safeTaskError } from './video-download.js'
 import { prepareReferenceAudio, resolveReferenceAudioUrls } from './reference-audio.js'
 import { ensureLocalStaticFile } from './r2-sync.js'
@@ -74,7 +81,50 @@ interface GenerateVideoParams {
   forceNew?: boolean
 }
 
+function parseImageDataUrl(dataUrl: string): { bytes: Uint8Array; contentType: string } | null {
+  const match = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(dataUrl.trim())
+  if (!match) return null
+  return {
+    contentType: match[1].toLowerCase(),
+    bytes: Buffer.from(match[2], 'base64'),
+  }
+}
+
+async function screenExternalOrDataImage(value: string | null | undefined, idempotencyKey: string) {
+  const raw = String(value || '').trim()
+  if (!raw) return
+  if (raw.startsWith('data:image/')) {
+    const parsed = parseImageDataUrl(raw)
+    if (!parsed) throw new SeeApiModerationError('MODERATION_UNAVAILABLE', 'image', 'Invalid reference image data URL.')
+    let bytes: Uint8Array = parsed.bytes
+    let contentType = parsed.contentType
+    if (contentType !== 'image/png' && contentType !== 'image/jpeg') {
+      bytes = await sharp(parsed.bytes).png().toBuffer()
+      contentType = 'image/png'
+    }
+    await moderateImageWithSeeApi(process.env, { bytes, contentType, idempotencyKey })
+    return
+  }
+  if (/^https:\/\//i.test(raw)) {
+    await moderateImageWithSeeApi(process.env, { imageUrl: raw, idempotencyKey })
+  }
+}
+
+async function screenVideoUrlList(urls: Array<string | null | undefined>, prefix: string) {
+  for (let i = 0; i < urls.length; i += 1) {
+    const raw = String(urls[i] || '').trim()
+    if (!raw || !/^https:\/\//i.test(raw)) continue
+    await moderateVideoWithSeeApi(process.env, raw, { idempotencyKey: `${prefix}:${i}`, maxWaitMs: 60_000 })
+  }
+}
+
 export async function generateImage(params: GenerateImageParams): Promise<number> {
+  await moderateTextWithSeeApi(process.env, params.prompt || '')
+  if (Array.isArray(params.referenceImages)) {
+    for (let i = 0; i < params.referenceImages.length; i += 1) {
+      await screenExternalOrDataImage(params.referenceImages[i], `huobao-img-ref:${Date.now()}:${i}`)
+    }
+  }
   // 指定配置（集锁定）可能已停用/删除/厂商收敛，失效时回退到当前启用配置，避免生成被旧引用卡死
   const config = params.configId
     ? (await getConfigById(params.configId)) ?? await getActiveConfig('image')
@@ -124,6 +174,18 @@ export async function generateVideo(params: GenerateVideoParams): Promise<number
       if (latest?.status === 'failed' && params.forceNew !== true) throw new Error('请先恢复原任务；重新生成需确认可能再次计费')
     }
     // 指定配置（集锁定）可能已停用/删除/厂商收敛，失效时回退到当前启用配置
+    await moderateTextWithSeeApi(process.env, params.prompt || '')
+    const refImages = [
+      params.imageUrl,
+      params.firstFrameUrl,
+      params.lastFrameUrl,
+      ...(params.referenceImageUrls || []),
+    ]
+    for (let i = 0; i < refImages.length; i += 1) {
+      await screenExternalOrDataImage(refImages[i], `huobao-vid-imgref:${Date.now()}:${i}`)
+    }
+    await screenVideoUrlList(params.referenceVideoUrls || [], `huobao-vid-ref:${Date.now()}`)
+
     const config = params.configId
       ? (await getConfigById(params.configId)) ?? await getActiveConfig('video')
       : await getActiveConfig('video')
@@ -460,6 +522,19 @@ async function pollTask(record: SysTaskRecord, config: AIConfig, taskId: string)
 }
 
 async function handleImageComplete(record: SysTaskRecord, imageUrl: string) {
+  try {
+    await moderateImageWithSeeApi(process.env, {
+      imageUrl,
+      idempotencyKey: `huobao-img-out:${record.id}`,
+    })
+  } catch (error) {
+    const code = error instanceof SeeApiModerationError && error.code === 'CONTENT_BLOCKED'
+      ? 'content_blocked'
+      : 'moderation_unavailable'
+    await failTask(record.id, error instanceof Error ? error.message : '图片内容安全审核未通过', code)
+    return
+  }
+
   const localPath = await downloadFile(imageUrl, 'images')
   // 列表页缩略图（前端按命名约定推导地址，失败不影响主流程）
   await generateImageThumb(localPath)
@@ -474,6 +549,26 @@ async function handleImageComplete(record: SysTaskRecord, imageUrl: string) {
 }
 
 async function handleImageCompleteBase64(record: SysTaskRecord, base64Data: string, mimeType: string) {
+  try {
+    const rawBytes = Buffer.from(base64Data, 'base64')
+    const normMime = (mimeType || '').split(';')[0].trim().toLowerCase()
+    const bytes = normMime === 'image/png' || normMime === 'image/jpeg'
+      ? rawBytes
+      : await sharp(rawBytes).png().toBuffer()
+    const contentType = normMime === 'image/png' || normMime === 'image/jpeg' ? normMime : 'image/png'
+    await moderateImageWithSeeApi(process.env, {
+      bytes,
+      contentType,
+      idempotencyKey: `huobao-img-out:${record.id}`,
+    })
+  } catch (error) {
+    const code = error instanceof SeeApiModerationError && error.code === 'CONTENT_BLOCKED'
+      ? 'content_blocked'
+      : 'moderation_unavailable'
+    await failTask(record.id, error instanceof Error ? error.message : '图片内容安全审核未通过', code)
+    return
+  }
+
   const localPath = await saveBase64Image(base64Data, mimeType, 'images')
   await generateImageThumb(localPath)
 
@@ -508,6 +603,19 @@ async function writeBackImageAssets(record: SysTaskRecord, localPath: string) {
 }
 
 async function handleVideoComplete(record: SysTaskRecord, videoUrl: string, duration: number | null | undefined) {
+  try {
+    await moderateVideoWithSeeApi(process.env, videoUrl, {
+      idempotencyKey: `huobao-vid-out:${record.id}`,
+      maxWaitMs: 60_000,
+    })
+  } catch (error) {
+    const code = error instanceof SeeApiModerationError && error.code === 'CONTENT_BLOCKED'
+      ? 'content_blocked'
+      : 'moderation_unavailable'
+    await failTask(record.id, error instanceof Error ? error.message : '视频内容安全审核未通过', code)
+    return
+  }
+
   // 先落库地址与实际时长；后续下载失败仍可恢复，且不重新提交生成。
   const params = { ...parseTaskParams(record.params), resultDuration: duration }
   await db.update(schema.sysTask).set({ resultUrl: videoUrl, params: JSON.stringify(params),
@@ -554,7 +662,7 @@ export async function recoverVideoTask(id: number): Promise<void> {
   if (!record || record.type !== 'video') throw new Error('视频任务不存在')
   if (activeTasks.has(id) || record.status === 'completed') return
   if (!record.resultUrl && !record.taskId) throw new Error('未保存上游任务编号，请先核对上游记录，勿重复生成')
-  if (record.errorCode === 'generation_failed') throw new Error('上游已确认生成失败，无法恢复原任务')
+  if (record.errorCode === 'generation_failed' || record.errorCode === 'content_blocked') throw new Error('上游已确认生成失败或未通过安全审核，无法恢复原任务')
   // 在任何异步配置读取前获取锁，重复点击不会启动多个下载。
   activeTasks.add(id)
   try {
@@ -565,7 +673,7 @@ export async function recoverVideoTask(id: number): Promise<void> {
       if (record.resultUrl) {
         await handleVideoComplete(record, record.resultUrl, parseTaskParams(record.params).resultDuration)
         const [fresh] = await db.select().from(schema.sysTask).where(eq(schema.sysTask.id, id))
-        if (fresh?.status !== 'failed' || !record.taskId) return
+        if (fresh?.status !== 'failed' || fresh?.errorCode === 'content_blocked' || !record.taskId) return
         // 签名链接可能过期：重新查询原任务拿新地址。
       }
       const originalConfig = config ?? await recoveryConfig(record)

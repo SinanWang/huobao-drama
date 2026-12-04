@@ -1,9 +1,23 @@
+import fs from 'node:fs'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { success, badRequest } from '../utils/response.js'
-import { saveUploadedFile, generateImageThumb } from '../utils/storage.js'
+import { saveUploadedFile, generateImageThumb, getAbsolutePath } from '../utils/storage.js'
 import { AUDIO_MAX_BYTES, AudioUploadError, saveAudioUpload } from '../utils/audio-upload.js'
 import { validateImageUpload } from '../utils/security.js'
+import {
+  moderateImageWithSeeApi,
+  moderateVideoWithSeeApi,
+  moderationHttpError,
+} from '../services/seeapi-moderation.js'
+
+function removeSavedFile(relPath: string) {
+  try {
+    fs.unlinkSync(getAbsolutePath(relPath))
+  } catch {
+    /* ignore cleanup error */
+  }
+}
 
 const IMAGE_MAX_BYTES = 20 * 1024 * 1024
 
@@ -30,7 +44,34 @@ app.post(
       return badRequest(c, validation.message)
     }
 
-    const path = await saveUploadedFile(buffer, 'uploads', `upload${validation.ext}`)
+    const bytes = new Uint8Array(buffer)
+    const contentType = validation.ext === '.png' ? 'image/png' : validation.ext === '.jpg' ? 'image/jpeg' : undefined
+    let path: string
+    if (contentType && buffer.byteLength <= 12 * 1024 * 1024) {
+      try {
+        await moderateImageWithSeeApi(process.env, { bytes, contentType })
+      } catch (error) {
+        const httpErr = moderationHttpError(error, 'image')
+        return c.json({ code: httpErr.status, message: httpErr.message, errorCode: httpErr.code }, httpErr.status)
+      }
+      path = await saveUploadedFile(buffer, 'uploads', `upload${validation.ext}`)
+    } else {
+      const publicBase = (process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '')
+      if (!publicBase.startsWith('https://')) {
+        return c.json({ code: 503, message: '图片安全审核服务需要公网 HTTPS 地址或 PNG/JPEG 文件。', errorCode: 'CONTENT_SAFETY_UNAVAILABLE' }, 503)
+      }
+      path = await saveUploadedFile(buffer, 'uploads', `upload${validation.ext}`)
+      try {
+        await moderateImageWithSeeApi(process.env, {
+          imageUrl: `${publicBase}/${path}`,
+          contentType: file.type || undefined,
+        })
+      } catch (error) {
+        removeSavedFile(path)
+        const httpErr = moderationHttpError(error, 'image')
+        return c.json({ code: httpErr.status, message: httpErr.message, errorCode: httpErr.code }, httpErr.status)
+      }
+    }
     // 同步生成列表页缩略图，上传图与生图走同一套展示链路（失败不影响上传结果）
     await generateImageThumb(path)
     return success(c, { url: `/${path}`, path })
@@ -68,6 +109,21 @@ async function saveMediaUpload(
   const buffer = await file.arrayBuffer()
   if (buffer.byteLength > maxBytes) {
     return badRequest(c, `${label}文件大小不能超过 ${Math.round(maxBytes / 1024 / 1024)}MB`)
+  }
+  if (kind === 'video') {
+    const publicBase = (process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '')
+    if (!publicBase.startsWith('https://')) {
+      return c.json({ code: 503, message: '视频安全审核需要配置公网 HTTPS PUBLIC_BASE_URL。', errorCode: 'CONTENT_SAFETY_UNAVAILABLE' }, 503)
+    }
+    const path = await saveUploadedFile(buffer, 'uploads', file.name)
+    try {
+      await moderateVideoWithSeeApi(process.env, `${publicBase}/${path}`, { maxWaitMs: 60_000 })
+    } catch (error) {
+      removeSavedFile(path)
+      const httpErr = moderationHttpError(error, 'video')
+      return c.json({ code: httpErr.status, message: httpErr.message, errorCode: httpErr.code }, httpErr.status)
+    }
+    return success(c, { url: `/${path}`, path })
   }
   const path = await saveUploadedFile(buffer, 'uploads', file.name)
   return success(c, { url: `/${path}`, path })

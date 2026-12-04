@@ -7,6 +7,7 @@ import { buildAgentRequestContext } from '../agents/context.js'
 import { mastra } from '../mastra/index.js'
 import { success, badRequest } from '../utils/response.js'
 import { logTaskError, logTaskPayload, logTaskProgress, logTaskStart, logTaskSuccess } from '../utils/task-logger.js'
+import { moderateTextWithSeeApi, moderationHttpError } from '../services/seeapi-moderation.js'
 
 const app = new Hono()
 
@@ -56,6 +57,14 @@ app.post('/:type/chat', async (c) => {
     return badRequest(c, 'Agent 不存在')
   }
 
+  const messageText = typeof message === 'string' ? message : message ? JSON.stringify(message) : ''
+  try {
+    await moderateTextWithSeeApi(process.env, messageText)
+  } catch (error) {
+    const httpErr = moderationHttpError(error, 'text')
+    return c.json({ code: httpErr.status, message: httpErr.message, errorCode: httpErr.code }, httpErr.status)
+  }
+
   const requestContext = buildAgentRequestContext({
     episodeId: episode_id,
     dramaId: drama_id,
@@ -92,6 +101,19 @@ app.post('/:type/chat', async (c) => {
       toolResults: normalizedToolResults.map((tr: any) => tr.toolName),
     })
     logTaskPayload('Agent', `${agentType} tool-results`, normalizedToolResults)
+
+    const agentOutputText = [
+      result.text || '',
+      ...normalizedToolResults.map((item: { result: string }) => item.result),
+    ]
+      .filter((s) => typeof s === 'string' && s.trim().length > 0)
+      .join('\n')
+    try {
+      await moderateTextWithSeeApi(process.env, agentOutputText)
+    } catch (error) {
+      const httpErr = moderationHttpError(error, 'text')
+      return c.json({ code: httpErr.status, message: httpErr.message, errorCode: httpErr.code }, httpErr.status)
+    }
 
     return success(c, {
       type: 'done',
